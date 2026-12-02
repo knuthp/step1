@@ -27,41 +27,135 @@
         }
         .control-panel {
             position: absolute;
-            top: 16px;
-            right: 16px;
+            top: 12px;
+            right: 12px;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
-            padding: 16px 20px;
+            padding: 12px 14px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-            max-width: 340px;
-            width: calc(100% - 32px);
-            max-height: calc(100vh - 32px);
-            overflow-y: auto;
+            max-width: 304px;
+            width: calc(100% - 24px);
+            max-height: calc(100vh - 24px);
+            display: flex;
+            flex-direction: column;
+            transition: padding 0.15s ease, box-shadow 0.15s ease;
         }
-        .control-panel h2 {
-            font-size: 1.1rem;
-            margin-bottom: 6px;
-            color: #1a1a1a;
+        .control-panel.collapsed {
+            width: auto;
+            max-width: calc(100% - 68px);
+            padding: 8px 12px;
+        }
+        .panel-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .panel-header-main {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            white-space: nowrap;
+        }
+        .header-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+        .header-pill.hidden {
+            display: none;
+        }
+        .header-pill.error {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .header-pill .spinner {
+            width: 10px;
+            height: 10px;
+            border-width: 1.5px;
+        }
+        .header-pill.idle .spinner {
+            display: none;
+        }
+        .control-panel:not(.collapsed) .header-pill.idle:not(.has-filters) {
+            display: none;
+        }
+        .panel-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            background: #f9fafb;
+            color: #374151;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .panel-toggle-btn:hover {
+            background: #f3f4f6;
+            color: #111827;
+        }
+        .panel-toggle-btn svg {
+            width: 15px;
+            height: 15px;
+            transition: transform 0.2s ease;
+        }
+        .control-panel.collapsed .panel-toggle-btn svg {
+            transform: rotate(180deg);
+        }
+        .panel-body {
+            margin-top: 8px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .control-panel.collapsed .panel-body {
+            display: none;
         }
         .control-panel .subtitle {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: #666;
-            margin-bottom: 12px;
+            margin-bottom: 6px;
+        }
+        .view-badge {
+            font-size: 0.74rem;
+            color: #2563eb;
+            margin-bottom: 8px;
+            min-height: 1em;
+        }
+        .view-badge:empty {
+            display: none;
         }
         .status-banner {
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 10px;
+            padding: 6px 9px;
             border-radius: 8px;
-            font-size: 0.8rem;
-            margin-bottom: 12px;
+            font-size: 0.78rem;
+            margin-bottom: 8px;
             background: #eff6ff;
             color: #1e40af;
             border: 1px solid #bfdbfe;
@@ -92,38 +186,60 @@
         .stat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 12px;
+            gap: 6px;
+            margin-bottom: 8px;
             background: #f7f9fa;
-            padding: 8px 10px;
+            padding: 6px 8px;
             border-radius: 8px;
         }
         .stat-item {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             color: #555;
         }
         .stat-item strong {
             display: block;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             color: #111;
         }
+        .filters-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .reset-filters-btn {
+            border: none;
+            background: none;
+            color: #2563eb;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+        .reset-filters-btn:hover {
+            background: #eff6ff;
+        }
+        .reset-filters-btn.hidden {
+            display: none;
+        }
         .filter-group {
-            margin-bottom: 10px;
+            margin-bottom: 7px;
         }
         .filter-group label {
             display: block;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             font-weight: 600;
             text-transform: uppercase;
             color: #777;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
         .filter-group select, .filter-group input {
             width: 100%;
-            padding: 7px 10px;
+            padding: 6px 8px;
             border: 1px solid #ddd;
             border-radius: 6px;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             background: #fff;
             outline: none;
             transition: border-color 0.2s;
@@ -137,27 +253,34 @@
             cursor: not-allowed;
         }
         .legend {
-            margin-top: 12px;
-            padding-top: 10px;
+            margin-top: 8px;
+            padding-top: 8px;
             border-top: 1px solid #eee;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
         }
         .legend-title {
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
             color: #555;
+        }
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 8px;
         }
         .legend-row {
             display: flex;
             align-items: center;
-            margin-bottom: 4px;
             color: #444;
         }
+        .legend-row.full-span {
+            grid-column: 1 / -1;
+        }
         .legend-color {
-            width: 12px;
-            height: 12px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
-            margin-right: 8px;
+            margin-right: 6px;
             flex-shrink: 0;
             border: 1px solid rgba(0,0,0,0.1);
         }
@@ -214,65 +337,97 @@
 <body>
     <div id="map"></div>
 
-    <div class="control-panel">
-        <h2>Real Estate Sales <span id="count-badge" style="font-size: 0.8rem; color: #2563eb; font-weight: normal;"></span></h2>
-        <div class="subtitle" id="dataset-subtitle">Loading remote Parquet dataset...</div>
-
-        <div id="status-banner" class="status-banner">
-            <span class="spinner"></span>
-            <span id="status-text">Initializing DuckDB-WASM...</span>
-        </div>
-
-        <div class="stat-grid">
-            <div class="stat-item">
-                <span>Transactions</span>
-                <strong id="stat-count">-</strong>
+    <div class="control-panel" id="control-panel">
+        <div class="panel-header" id="panel-header">
+            <div class="panel-header-main">
+                <span class="panel-title">Real Estate Sales</span>
+                <span id="header-pill" class="header-pill">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="header-summary">Loading…</span>
+                </span>
             </div>
-            <div class="stat-item">
-                <span>Avg Price (&gt;0)</span>
-                <strong id="stat-avg">-</strong>
+            <button
+                type="button"
+                id="panel-toggle-btn"
+                class="panel-toggle-btn"
+                aria-expanded="true"
+                aria-controls="panel-body"
+                aria-label="Collapse filters and status"
+                title="Collapse panel"
+            >
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.23 12.79a.75.75 0 0 0 1.06-.02L10 8.832l3.71 3.938a.75.75 0 1 0 1.08-1.04l-4.25-4.5a.75.75 0 0 0-1.08 0l-4.25 4.5a.75.75 0 0 0 .02 1.06Z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="panel-body" id="panel-body">
+            <div class="subtitle" id="dataset-subtitle">Loading remote Parquet dataset...</div>
+            <div class="view-badge" id="count-badge"></div>
+
+            <div id="status-banner" class="status-banner">
+                <span class="spinner"></span>
+                <span id="status-text">Initializing DuckDB-WASM...</span>
             </div>
-        </div>
 
-        <div class="filter-group">
-            <label for="search-input">Search Address / Place</label>
-            <input type="text" id="search-input" placeholder="e.g. Hønsveien, Fornebu, Bekkestua..." disabled />
-        </div>
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <span>Transactions</span>
+                    <strong id="stat-count">-</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Avg Price (&gt;0)</span>
+                    <strong id="stat-avg">-</strong>
+                </div>
+            </div>
 
-        <div class="filter-group">
-            <label for="muni-select">Municipality</label>
-            <select id="muni-select" disabled>
-                <option value="ALL">All Municipalities</option>
-            </select>
-        </div>
+            <div class="filters-header">
+                <span style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #555; letter-spacing: 0.03em;">Filters</span>
+                <button type="button" id="reset-filters-btn" class="reset-filters-btn hidden">Reset all</button>
+            </div>
 
-        <div class="filter-group">
-            <label for="period-select">Period</label>
-            <select id="period-select" disabled>
-                <option value="ALL">All Periods</option>
-            </select>
-        </div>
+            <div class="filter-group">
+                <label for="search-input">Search Address / Place</label>
+                <input type="text" id="search-input" placeholder="e.g. Hønsveien, Fornebu, Bekkestua..." disabled />
+            </div>
 
-        <div class="filter-group">
-            <label for="price-select">Price Range</label>
-            <select id="price-select" disabled>
-                <option value="ALL">All Transactions</option>
-                <option value="PAID">Paid Only (&gt; 0 kr)</option>
-                <option value="BELOW_5M">Under 5M NOK</option>
-                <option value="5M_10M">5M – 10M NOK</option>
-                <option value="10M_20M">10M – 20M NOK</option>
-                <option value="OVER_20M">Over 20M NOK</option>
-                <option value="ZERO">0 NOK (Gift / Inheritance)</option>
-            </select>
-        </div>
+            <div class="filter-group">
+                <label for="muni-select">Municipality</label>
+                <select id="muni-select" disabled>
+                    <option value="ALL">All Municipalities</option>
+                </select>
+            </div>
 
-        <div class="legend">
-            <div class="legend-title">Price Legend</div>
-            <div class="legend-row"><div class="legend-color" style="background: #a855f7;"></div> &gt; 20M NOK</div>
-            <div class="legend-row"><div class="legend-color" style="background: #ef4444;"></div> 10M – 20M NOK</div>
-            <div class="legend-row"><div class="legend-color" style="background: #f59e0b;"></div> 5M – 10M NOK</div>
-            <div class="legend-row"><div class="legend-color" style="background: #10b981;"></div> &lt; 5M NOK</div>
-            <div class="legend-row"><div class="legend-color" style="background: #9ca3af;"></div> 0 NOK (Gift/Inheritance)</div>
+            <div class="filter-group">
+                <label for="period-select">Period</label>
+                <select id="period-select" disabled>
+                    <option value="ALL">All Periods</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="price-select">Price Range</label>
+                <select id="price-select" disabled>
+                    <option value="ALL">All Transactions</option>
+                    <option value="PAID">Paid Only (&gt; 0 kr)</option>
+                    <option value="BELOW_5M">Under 5M NOK</option>
+                    <option value="5M_10M">5M – 10M NOK</option>
+                    <option value="10M_20M">10M – 20M NOK</option>
+                    <option value="OVER_20M">Over 20M NOK</option>
+                    <option value="ZERO">0 NOK (Gift / Inheritance)</option>
+                </select>
+            </div>
+
+            <div class="legend">
+                <div class="legend-title">Price Legend</div>
+                <div class="legend-grid">
+                    <div class="legend-row"><div class="legend-color" style="background: #a855f7;"></div> &gt; 20M NOK</div>
+                    <div class="legend-row"><div class="legend-color" style="background: #ef4444;"></div> 10M – 20M NOK</div>
+                    <div class="legend-row"><div class="legend-color" style="background: #f59e0b;"></div> 5M – 10M NOK</div>
+                    <div class="legend-row"><div class="legend-color" style="background: #10b981;"></div> &lt; 5M NOK</div>
+                    <div class="legend-row full-span"><div class="legend-color" style="background: #9ca3af;"></div> 0 NOK (Gift/Inheritance)</div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -332,6 +487,12 @@
 
         const sqlClusterLayer = L.layerGroup().addTo(map);
 
+        const controlPanel = document.getElementById('control-panel');
+        const panelHeader = document.getElementById('panel-header');
+        const panelToggleBtn = document.getElementById('panel-toggle-btn');
+        const headerPill = document.getElementById('header-pill');
+        const headerSummary = document.getElementById('header-summary');
+        const resetFiltersBtn = document.getElementById('reset-filters-btn');
         const statusBanner = document.getElementById('status-banner');
         const statusText = document.getElementById('status-text');
         const subtitleEl = document.getElementById('dataset-subtitle');
@@ -343,21 +504,100 @@
         const statAvgEl = document.getElementById('stat-avg');
         const countBadgeEl = document.getElementById('count-badge');
 
+        const PANEL_COLLAPSED_STORAGE_KEY = 'realestate_panel_collapsed';
         const numberFmt = new Intl.NumberFormat('no-NO');
 
         let conn = null;
         let isReady = false;
         let isViewportScoped = true;
         let currentQuerySeq = 0;
+        let lastTotalCount = null;
+        let hasErrorStatus = false;
+
+        L.DomEvent.disableClickPropagation(controlPanel);
+        L.DomEvent.disableScrollPropagation(controlPanel);
+
+        function setPanelCollapsed(collapsed, persist = true) {
+            controlPanel.classList.toggle('collapsed', collapsed);
+            panelToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+            const label = collapsed ? 'Expand filters and status' : 'Collapse filters and status';
+            panelToggleBtn.setAttribute('aria-label', label);
+            panelToggleBtn.title = collapsed ? 'Expand panel' : 'Collapse panel';
+            if (persist) {
+                try {
+                    localStorage.setItem(PANEL_COLLAPSED_STORAGE_KEY, collapsed ? '1' : '0');
+                } catch (_) {
+                    // Ignore storage restrictions
+                }
+            }
+        }
+
+        function initPanelState() {
+            let initialCollapsed = window.innerWidth <= 640;
+            try {
+                const saved = localStorage.getItem(PANEL_COLLAPSED_STORAGE_KEY);
+                if (saved === '1') initialCollapsed = true;
+                else if (saved === '0') initialCollapsed = false;
+            } catch (_) {
+                // Ignore storage restrictions
+            }
+            setPanelCollapsed(initialCollapsed, false);
+        }
+
+        panelHeader.addEventListener('click', () => {
+            setPanelCollapsed(!controlPanel.classList.contains('collapsed'));
+        });
+
+        initPanelState();
+
+        function getActiveFilterCount() {
+            let count = 0;
+            if (searchInput.value.trim()) count++;
+            if (muniSelect.value !== 'ALL') count++;
+            if (periodSelect.value !== 'ALL') count++;
+            if (priceSelect.value !== 'ALL') count++;
+            return count;
+        }
+
+        function updateHeaderSummary() {
+            const activeFilters = getActiveFilterCount();
+            resetFiltersBtn.classList.toggle('hidden', activeFilters === 0);
+            headerPill.classList.toggle('has-filters', activeFilters > 0);
+
+            if (!isReady || hasErrorStatus) return;
+
+            headerPill.classList.remove('hidden', 'error');
+            headerPill.classList.add('idle');
+            const filterLabel = activeFilters > 0
+                ? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
+                : '';
+            if (lastTotalCount !== null) {
+                const countLabel = numberFmt.format(lastTotalCount);
+                headerSummary.textContent = filterLabel ? `${countLabel} · ${filterLabel}` : countLabel;
+            } else {
+                headerSummary.textContent = filterLabel || 'Ready';
+            }
+        }
 
         function setStatus(message, isError = false) {
+            hasErrorStatus = isError;
             statusBanner.classList.remove('hidden', 'error');
-            if (isError) statusBanner.classList.add('error');
+            headerPill.classList.remove('hidden', 'idle', 'error');
+            if (isError) {
+                statusBanner.classList.add('error');
+                headerPill.classList.add('error', 'idle');
+                headerSummary.textContent = 'Error';
+                setPanelCollapsed(false, false);
+            } else {
+                headerSummary.textContent = 'Loading…';
+            }
             statusText.textContent = message;
         }
 
         function hideStatus() {
+            hasErrorStatus = false;
             statusBanner.classList.add('hidden');
+            updateHeaderSummary();
         }
 
         function setControlsDisabled(disabled) {
@@ -625,6 +865,8 @@
 
             statCountEl.textContent = numberFmt.format(totalCount);
             statAvgEl.textContent = avgPrice > 0 ? (numberFmt.format(Math.round(avgPrice)) + ' kr') : '-';
+            lastTotalCount = totalCount;
+            updateHeaderSummary();
 
             const selectCols = `
                 streetName, houseNumber, houseLetter, postalCode, postalArea,
@@ -723,12 +965,32 @@
 
         const debouncedRender = debounce(renderPoints, 180);
 
-        searchInput.addEventListener('input', debouncedRender);
-        periodSelect.addEventListener('change', renderPoints);
-        priceSelect.addEventListener('change', renderPoints);
+        searchInput.addEventListener('input', () => {
+            updateHeaderSummary();
+            debouncedRender();
+        });
+        periodSelect.addEventListener('change', () => {
+            updateHeaderSummary();
+            renderPoints();
+        });
+        priceSelect.addEventListener('change', () => {
+            updateHeaderSummary();
+            renderPoints();
+        });
+
+        resetFiltersBtn.addEventListener('click', () => {
+            if (!isReady) return;
+            searchInput.value = '';
+            muniSelect.value = 'ALL';
+            periodSelect.value = 'ALL';
+            priceSelect.value = 'ALL';
+            updateHeaderSummary();
+            renderPoints();
+        });
 
         muniSelect.addEventListener('change', async () => {
             if (!isReady) return;
+            updateHeaderSummary();
             const muniVal = muniSelect.value;
             if (muniVal !== 'ALL') {
                 const boundsTable = await runPrepared(
