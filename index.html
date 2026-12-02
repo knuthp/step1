@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Estate Transactions</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body, html {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+        .control-panel {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 340px;
+            width: calc(100% - 32px);
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+        }
+        .control-panel h2 {
+            font-size: 1.1rem;
+            margin-bottom: 6px;
+            color: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .control-panel .subtitle {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 12px;
+        }
+        .status-banner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+        .status-banner.hidden {
+            display: none;
+        }
+        .status-banner.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid #93c5fd;
+            border-top-color: #1d4ed8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            flex-shrink: 0;
+        }
+        .status-banner.error .spinner {
+            display: none;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+            background: #f7f9fa;
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+        .stat-item {
+            font-size: 0.75rem;
+            color: #555;
+        }
+        .stat-item strong {
+            display: block;
+            font-size: 0.95rem;
+            color: #111;
+        }
+        .filter-group {
+            margin-bottom: 10px;
+        }
+        .filter-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #777;
+            margin-bottom: 4px;
+        }
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            border-color: #3b82f6;
+        }
+        .filter-group select:disabled, .filter-group input:disabled {
+            background: #f3f4f6;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .legend {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            font-size: 0.75rem;
+        }
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #555;
+        }
+        .legend-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+            color: #444;
+        }
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            flex-shrink: 0;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .custom-popup {
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .custom-popup .price {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 4px;
+        }
+        .custom-popup .address {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #222;
+        }
+        .custom-popup .meta {
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: #555;
+            border-top: 1px solid #eee;
+            padding-top: 6px;
+        }
+        .custom-popup .meta span {
+            display: block;
+            margin-bottom: 2px;
+        }
+        .sql-cluster-wrapper {
+            background: transparent;
+            border: none;
+        }
+        .sql-cluster-bubble {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+            color: #fff;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        .sql-cluster-bubble:hover {
+            transform: scale(1.08);
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <div class="control-panel">
+        <h2>Real Estate Sales <span id="count-badge" style="font-size: 0.8rem; color: #2563eb; font-weight: normal;"></span></h2>
+        <div class="subtitle" id="dataset-subtitle">Loading remote Parquet dataset...</div>
+
+        <div id="status-banner" class="status-banner">
+            <span class="spinner"></span>
+            <span id="status-text">Initializing DuckDB-WASM...</span>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-item">
+                <span>Transactions</span>
+                <strong id="stat-count">-</strong>
+            </div>
+            <div class="stat-item">
+                <span>Avg Price (&gt;0)</span>
+                <strong id="stat-avg">-</strong>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label for="search-input">Search Address / Place</label>
+            <input type="text" id="search-input" placeholder="e.g. Hønsveien, Fornebu, Bekkestua..." disabled />
+        </div>
+
+        <div class="filter-group">
+            <label for="muni-select">Municipality</label>
+            <select id="muni-select" disabled>
+                <option value="ALL">All Municipalities</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="period-select">Period</label>
+            <select id="period-select" disabled>
+                <option value="ALL">All Periods</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="price-select">Price Range</label>
+            <select id="price-select" disabled>
+                <option value="ALL">All Transactions</option>
+                <option value="PAID">Paid Only (&gt; 0 kr)</option>
+                <option value="BELOW_5M">Under 5M NOK</option>
+                <option value="5M_10M">5M – 10M NOK</option>
+                <option value="10M_20M">10M – 20M NOK</option>
+                <option value="OVER_20M">Over 20M NOK</option>
+                <option value="ZERO">0 NOK (Gift / Inheritance)</option>
+            </select>
+        </div>
+
+        <div class="legend">
+            <div class="legend-title">Price Legend</div>
+            <div class="legend-row"><div class="legend-color" style="background: #a855f7;"></div> &gt; 20M NOK</div>
+            <div class="legend-row"><div class="legend-color" style="background: #ef4444;"></div> 10M – 20M NOK</div>
+            <div class="legend-row"><div class="legend-color" style="background: #f59e0b;"></div> 5M – 10M NOK</div>
+            <div class="legend-row"><div class="legend-color" style="background: #10b981;"></div> &lt; 5M NOK</div>
+            <div class="legend-row"><div class="legend-color" style="background: #9ca3af;"></div> 0 NOK (Gift/Inheritance)</div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS & MarkerCluster -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script>
+        const PARQUET_URL = 'https://huggingface.co/buckets/knuthp/realestate/resolve/realestate_clean.parquet';
+        const FULL_RENDER_LIMIT = 10000;
+        const VIEWPORT_POINT_LIMIT = 8000;
+        const HIGH_ZOOM_THRESHOLD = 16;
+
+        // Initialize Map
+        const map = L.map('map', {
+            center: [59.87, 10.48],
+            zoom: 11,
+            preferCanvas: true
+        });
+
+        // Base Map Layers (completely free, no API key required)
+        const streetMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+            maxZoom: 19
+        });
+
+        const osmMap = L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap France | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 19
+        });
+
+        const norgeskart = L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png', {
+            attribution: '&copy; <a href="https://www.kartverket.no/">Kartverket</a>',
+            maxZoom: 18
+        });
+
+        const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 19
+        });
+
+        streetMap.addTo(map);
+
+        L.control.layers({
+            "Street Map": streetMap,
+            "OpenStreetMap": osmMap,
+            "Norgeskart (Kartverket)": norgeskart,
+            "Satellite": satellite
+        }, null, { position: 'topleft' }).addTo(map);
+
+        const clusterGroup = L.markerClusterGroup({
+            chunkedLoading: true,
+            maxClusterRadius: 40,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false
+        });
+        map.addLayer(clusterGroup);
+
+        const sqlClusterLayer = L.layerGroup().addTo(map);
+
+        const statusBanner = document.getElementById('status-banner');
+        const statusText = document.getElementById('status-text');
+        const subtitleEl = document.getElementById('dataset-subtitle');
+        const searchInput = document.getElementById('search-input');
+        const muniSelect = document.getElementById('muni-select');
+        const periodSelect = document.getElementById('period-select');
+        const priceSelect = document.getElementById('price-select');
+        const statCountEl = document.getElementById('stat-count');
+        const statAvgEl = document.getElementById('stat-avg');
+        const countBadgeEl = document.getElementById('count-badge');
+
+        const numberFmt = new Intl.NumberFormat('no-NO');
+
+        let conn = null;
+        let isReady = false;
+        let isViewportScoped = true;
+        let currentQuerySeq = 0;
+
+        function setStatus(message, isError = false) {
+            statusBanner.classList.remove('hidden', 'error');
+            if (isError) statusBanner.classList.add('error');
+            statusText.textContent = message;
+        }
+
+        function hideStatus() {
+            statusBanner.classList.add('hidden');
+        }
+
+        function setControlsDisabled(disabled) {
+            searchInput.disabled = disabled;
+            muniSelect.disabled = disabled;
+            periodSelect.disabled = disabled;
+            priceSelect.disabled = disabled;
+        }
+
+        function formatPrice(p) {
+            if (!p || p === 0) return '0 kr (Gave/Arv)';
+            return numberFmt.format(Math.round(p)) + ' kr';
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function parsePartyList(raw) {
+            if (!raw) return [];
+            if (Array.isArray(raw)) return raw;
+            try {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function formatPartyList(raw, singularLabel, pluralLabel) {
+            const list = parsePartyList(raw);
+            if (list.length === 0) return '';
+            const label = list.length === 1 ? singularLabel : pluralLabel;
+            return `<span><strong>${label}:</strong> ${list.map(escapeHtml).join(', ')}</span>`;
+        }
+
+        function getColor(p) {
+            if (!p || p === 0) return '#9ca3af';
+            if (p < 5000000) return '#10b981';
+            if (p < 10000000) return '#f59e0b';
+            if (p < 20000000) return '#ef4444';
+            return '#a855f7';
+        }
+
+        function getClusterStyle(cnt) {
+            if (cnt >= 5000) return { bg: 'rgba(168, 85, 247, 0.9)', size: 50 };
+            if (cnt >= 1000) return { bg: 'rgba(239, 68, 68, 0.9)', size: 44 };
+            if (cnt >= 200) return { bg: 'rgba(245, 158, 11, 0.9)', size: 38 };
+            return { bg: 'rgba(16, 185, 129, 0.9)', size: 34 };
+        }
+
+        function formatCompactCount(cnt) {
+            if (cnt >= 10000) return (cnt / 1000).toFixed(0) + 'k';
+            if (cnt >= 1000) return (cnt / 1000).toFixed(1) + 'k';
+            return String(cnt);
+        }
+
+        function buildPopupHtml(row) {
+            const p = row.price || 0;
+            const dateStr = row.date ? row.date.split('T')[0] : '';
+            const sellersHtml = formatPartyList(row.sellerList, 'Seller', 'Sellers');
+            const buyersHtml = formatPartyList(row.buyerList, 'Buyer', 'Buyers');
+            return `
+                <div class="custom-popup">
+                    <div class="price">${formatPrice(p)}</div>
+                    <div class="address">${escapeHtml(row.streetName)} ${escapeHtml(row.houseNumber)}${escapeHtml(row.houseLetter)}</div>
+                    <div>${escapeHtml(row.postalCode)} ${escapeHtml(row.postalArea)} (${escapeHtml(row.municipality)})</div>
+                    <div class="meta">
+                        <span><strong>Type:</strong> ${escapeHtml(row.propertyType || '-')} / ${escapeHtml(row.buildingType || '-')}</span>
+                        ${row.livingArea > 0 ? `<span><strong>Living Area:</strong> ${row.livingArea} m²</span>` : ''}
+                        ${row.propertyArea > 0 ? `<span><strong>Plot Area:</strong> ${row.propertyArea} m²</span>` : ''}
+                        ${dateStr ? `<span><strong>Date:</strong> ${escapeHtml(dateStr)}</span>` : ''}
+                        ${sellersHtml}
+                        ${buyersHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function runPrepared(sql, params = []) {
+            if (params.length === 0) {
+                return await conn.query(sql);
+            }
+            const stmt = await conn.prepare(sql);
+            try {
+                return await stmt.query(...params);
+            } finally {
+                await stmt.close();
+            }
+        }
+
+        function escapeLikePattern(str) {
+            return str.replace(/[\\%_]/g, '\\$&');
+        }
+
+        function buildFilterClause() {
+            const clauses = ['1=1'];
+            const params = [];
+
+            const muniVal = muniSelect.value;
+            if (muniVal !== 'ALL') {
+                clauses.push('municipality = ?');
+                params.push(muniVal);
+            }
+
+            const periodVal = periodSelect.value;
+            if (periodVal.startsWith('YEAR:')) {
+                clauses.push('year = ?');
+                params.push(Number(periodVal.slice(5)));
+            } else if (periodVal.startsWith('MONTH:')) {
+                clauses.push('ym = ?');
+                params.push(periodVal.slice(6));
+            }
+
+            const priceVal = priceSelect.value;
+            if (priceVal === 'PAID') clauses.push('price > 0');
+            else if (priceVal === 'BELOW_5M') clauses.push('price > 0 AND price < 5000000');
+            else if (priceVal === '5M_10M') clauses.push('price >= 5000000 AND price < 10000000');
+            else if (priceVal === '10M_20M') clauses.push('price >= 10000000 AND price < 20000000');
+            else if (priceVal === 'OVER_20M') clauses.push('price >= 20000000');
+            else if (priceVal === 'ZERO') clauses.push('price <= 0');
+
+            const searchVal = searchInput.value.toLowerCase().trim();
+            if (searchVal) {
+                const tokens = searchVal.split(/\s+/).filter(Boolean);
+                for (const token of tokens) {
+                    clauses.push("searchText LIKE ? ESCAPE '\\'");
+                    params.push(`%${escapeLikePattern(token)}%`);
+                }
+            }
+
+            return { whereSql: clauses.join(' AND '), params };
+        }
+
+        function renderIndividualMarkers(table) {
+            sqlClusterLayer.clearLayers();
+            clusterGroup.clearLayers();
+
+            const n = table.numRows;
+            if (n === 0) return;
+
+            const cStreet = table.getChild('streetName');
+            const cHouseNum = table.getChild('houseNumber');
+            const cHouseLetter = table.getChild('houseLetter');
+            const cPostalCode = table.getChild('postalCode');
+            const cPostalArea = table.getChild('postalArea');
+            const cMuni = table.getChild('municipality');
+            const cPropType = table.getChild('propertyType');
+            const cBuildType = table.getChild('buildingType');
+            const cPrice = table.getChild('price');
+            const cDate = table.getChild('date');
+            const cPropArea = table.getChild('propertyArea');
+            const cLivingArea = table.getChild('livingArea');
+            const cLat = table.getChild('lat');
+            const cLon = table.getChild('lon');
+            const cSellers = table.getChild('sellerList');
+            const cBuyers = table.getChild('buyerList');
+
+            const markers = new Array(n);
+            for (let i = 0; i < n; i++) {
+                const p = cPrice.get(i) || 0;
+                const lat = cLat.get(i);
+                const lon = cLon.get(i);
+
+                const rowData = {
+                    streetName: cStreet.get(i) || '',
+                    houseNumber: cHouseNum.get(i) || '',
+                    houseLetter: cHouseLetter.get(i) || '',
+                    postalCode: cPostalCode.get(i) || '',
+                    postalArea: cPostalArea.get(i) || '',
+                    municipality: cMuni.get(i) || '',
+                    propertyType: cPropType.get(i) || '',
+                    buildingType: cBuildType.get(i) || '',
+                    price: p,
+                    date: cDate.get(i) || '',
+                    propertyArea: cPropArea.get(i) || 0,
+                    livingArea: cLivingArea.get(i) || 0,
+                    sellerList: cSellers.get(i),
+                    buyerList: cBuyers.get(i)
+                };
+
+                const marker = L.circleMarker([lat, lon], {
+                    radius: p > 20000000 ? 9 : 7,
+                    fillColor: getColor(p),
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                });
+                marker.bindPopup(() => buildPopupHtml(rowData));
+                markers[i] = marker;
+            }
+
+            clusterGroup.addLayers(markers);
+        }
+
+        function renderGridClusters(table) {
+            clusterGroup.clearLayers();
+            sqlClusterLayer.clearLayers();
+
+            const n = table.numRows;
+            const cLat = table.getChild('lat');
+            const cLon = table.getChild('lon');
+            const cCnt = table.getChild('cnt');
+            const cMinLat = table.getChild('min_lat');
+            const cMaxLat = table.getChild('max_lat');
+            const cMinLon = table.getChild('min_lon');
+            const cMaxLon = table.getChild('max_lon');
+
+            for (let i = 0; i < n; i++) {
+                const lat = cLat.get(i);
+                const lon = cLon.get(i);
+                const cnt = cCnt.get(i);
+                const minLat = cMinLat.get(i);
+                const maxLat = cMaxLat.get(i);
+                const minLon = cMinLon.get(i);
+                const maxLon = cMaxLon.get(i);
+
+                const { bg, size } = getClusterStyle(cnt);
+                const icon = L.divIcon({
+                    className: 'sql-cluster-wrapper',
+                    html: `<div class="sql-cluster-bubble" style="background:${bg}">${formatCompactCount(cnt)}</div>`,
+                    iconSize: [size, size],
+                    iconAnchor: [size / 2, size / 2]
+                });
+
+                const marker = L.marker([lat, lon], { icon });
+                marker.on('click', () => {
+                    if (minLat === maxLat && minLon === maxLon) {
+                        map.setView([lat, lon], Math.min(map.getZoom() + 3, 18));
+                    } else {
+                        map.fitBounds([[minLat, minLon], [maxLat, maxLon]], {
+                            maxZoom: Math.min(map.getZoom() + 3, 18),
+                            padding: [40, 40]
+                        });
+                    }
+                });
+                sqlClusterLayer.addLayer(marker);
+            }
+        }
+
+        async function renderPoints() {
+            if (!isReady) return;
+            const mySeq = ++currentQuerySeq;
+
+            const { whereSql, params } = buildFilterClause();
+
+            const statsTable = await runPrepared(
+                `SELECT
+                    CAST(COUNT(*) AS INTEGER) AS total_count,
+                    COALESCE(AVG(price) FILTER (WHERE price > 0), 0) AS avg_price
+                 FROM transactions
+                 WHERE ${whereSql}`,
+                params
+            );
+            if (mySeq !== currentQuerySeq) return;
+
+            const totalCount = statsTable.getChild('total_count').get(0) || 0;
+            const avgPrice = statsTable.getChild('avg_price').get(0) || 0;
+
+            statCountEl.textContent = numberFmt.format(totalCount);
+            statAvgEl.textContent = avgPrice > 0 ? (numberFmt.format(Math.round(avgPrice)) + ' kr') : '-';
+
+            const selectCols = `
+                streetName, houseNumber, houseLetter, postalCode, postalArea,
+                municipality, propertyType, buildingType, price, date,
+                propertyArea, livingArea, lat, lon, sellerList, buyerList
+            `;
+
+            if (totalCount <= FULL_RENDER_LIMIT) {
+                isViewportScoped = false;
+                const rows = await runPrepared(
+                    `SELECT ${selectCols} FROM transactions WHERE ${whereSql}`,
+                    params
+                );
+                if (mySeq !== currentQuerySeq) return;
+
+                renderIndividualMarkers(rows);
+                countBadgeEl.textContent = `(${numberFmt.format(totalCount)} visible)`;
+                return;
+            }
+
+            isViewportScoped = true;
+            const bounds = map.getBounds().pad(0.15);
+            const south = bounds.getSouth();
+            const north = bounds.getNorth();
+            const west = bounds.getWest();
+            const east = bounds.getEast();
+
+            const viewParams = [...params, south, north, west, east];
+            const viewCountTable = await runPrepared(
+                `SELECT CAST(COUNT(*) AS INTEGER) AS view_count
+                 FROM transactions
+                 WHERE ${whereSql}
+                   AND lat BETWEEN ? AND ?
+                   AND lon BETWEEN ? AND ?`,
+                viewParams
+            );
+            if (mySeq !== currentQuerySeq) return;
+
+            const viewCount = viewCountTable.getChild('view_count').get(0) || 0;
+            const zoom = map.getZoom();
+
+            if (viewCount <= VIEWPORT_POINT_LIMIT || zoom >= HIGH_ZOOM_THRESHOLD) {
+                const limitClause = viewCount > FULL_RENDER_LIMIT ? `LIMIT ${FULL_RENDER_LIMIT}` : '';
+                const rows = await runPrepared(
+                    `SELECT ${selectCols}
+                     FROM transactions
+                     WHERE ${whereSql}
+                       AND lat BETWEEN ? AND ?
+                       AND lon BETWEEN ? AND ?
+                     ${limitClause}`,
+                    viewParams
+                );
+                if (mySeq !== currentQuerySeq) return;
+
+                renderIndividualMarkers(rows);
+                const shown = rows.numRows;
+                countBadgeEl.textContent = `(${numberFmt.format(shown)} in view / ${numberFmt.format(totalCount)} total)`;
+            } else {
+                const latSpan = Math.max(north - south, 0.001);
+                const lonSpan = Math.max(east - west, 0.001);
+                const invLatStep = 18 / latSpan;
+                const invLonStep = 18 / lonSpan;
+
+                const clusters = await runPrepared(
+                    `SELECT
+                        AVG(lat) AS lat,
+                        AVG(lon) AS lon,
+                        CAST(COUNT(*) AS INTEGER) AS cnt,
+                        MIN(lat) AS min_lat,
+                        MAX(lat) AS max_lat,
+                        MIN(lon) AS min_lon,
+                        MAX(lon) AS max_lon
+                     FROM transactions
+                     WHERE ${whereSql}
+                       AND lat BETWEEN ? AND ?
+                       AND lon BETWEEN ? AND ?
+                     GROUP BY
+                        FLOOR(lat * ?),
+                        FLOOR(lon * ?)`,
+                    [...viewParams, invLatStep, invLonStep]
+                );
+                if (mySeq !== currentQuerySeq) return;
+
+                renderGridClusters(clusters);
+                countBadgeEl.textContent = `(${numberFmt.format(viewCount)} in view · zoom in for points)`;
+            }
+        }
+
+        function debounce(fn, delayMs) {
+            let timer = null;
+            return (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn(...args), delayMs);
+            };
+        }
+
+        const debouncedRender = debounce(renderPoints, 180);
+
+        searchInput.addEventListener('input', debouncedRender);
+        periodSelect.addEventListener('change', renderPoints);
+        priceSelect.addEventListener('change', renderPoints);
+
+        muniSelect.addEventListener('change', async () => {
+            if (!isReady) return;
+            const muniVal = muniSelect.value;
+            if (muniVal !== 'ALL') {
+                const boundsTable = await runPrepared(
+                    `SELECT MIN(lat) AS min_lat, MAX(lat) AS max_lat, MIN(lon) AS min_lon, MAX(lon) AS max_lon
+                     FROM transactions
+                     WHERE municipality = ?`,
+                    [muniVal]
+                );
+                if (boundsTable.numRows > 0) {
+                    const minLat = boundsTable.getChild('min_lat').get(0);
+                    const maxLat = boundsTable.getChild('max_lat').get(0);
+                    const minLon = boundsTable.getChild('min_lon').get(0);
+                    const maxLon = boundsTable.getChild('max_lon').get(0);
+                    if (minLat != null && maxLat != null && minLon != null && maxLon != null) {
+                        map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [30, 30], maxZoom: 14 });
+                    }
+                }
+            }
+            await renderPoints();
+        });
+
+        map.on('moveend', () => {
+            if (isReady && isViewportScoped) {
+                debouncedRender();
+            }
+        });
+
+        async function populateFiltersAndMeta() {
+            const metaTable = await conn.query(`
+                SELECT
+                    CAST(COUNT(*) AS INTEGER) AS total_rows,
+                    MIN(ym) AS min_ym,
+                    MAX(ym) AS max_ym
+                FROM transactions
+            `);
+            const totalRows = metaTable.getChild('total_rows').get(0) || 0;
+            const minYm = metaTable.getChild('min_ym').get(0) || '';
+            const maxYm = metaTable.getChild('max_ym').get(0) || '';
+            subtitleEl.textContent = `Hugging Face Parquet · ${numberFmt.format(totalRows)} sales (${minYm} to ${maxYm})`;
+
+            const muniTable = await conn.query(`
+                SELECT municipality, CAST(COUNT(*) AS INTEGER) AS cnt
+                FROM transactions
+                WHERE municipality != ''
+                GROUP BY municipality
+                ORDER BY municipality
+            `);
+            const cMuni = muniTable.getChild('municipality');
+            const cMuniCnt = muniTable.getChild('cnt');
+            for (let i = 0; i < muniTable.numRows; i++) {
+                const m = cMuni.get(i);
+                const cnt = cMuniCnt.get(i);
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = `${m} (${numberFmt.format(cnt)})`;
+                muniSelect.appendChild(opt);
+            }
+
+            const yearTable = await conn.query(`
+                SELECT CAST(year AS INTEGER) AS yr, CAST(COUNT(*) AS INTEGER) AS cnt
+                FROM transactions
+                WHERE year IS NOT NULL
+                GROUP BY year
+                ORDER BY year DESC
+            `);
+            const cYr = yearTable.getChild('yr');
+            const cYrCnt = yearTable.getChild('cnt');
+            if (yearTable.numRows > 0) {
+                const yearGroup = document.createElement('optgroup');
+                yearGroup.label = 'By Year';
+                for (let i = 0; i < yearTable.numRows; i++) {
+                    const yr = cYr.get(i);
+                    const cnt = cYrCnt.get(i);
+                    const opt = document.createElement('option');
+                    opt.value = `YEAR:${yr}`;
+                    opt.textContent = `${yr} (${numberFmt.format(cnt)})`;
+                    yearGroup.appendChild(opt);
+                }
+                periodSelect.appendChild(yearGroup);
+            }
+
+            const monthTable = await conn.query(`
+                SELECT ym, CAST(COUNT(*) AS INTEGER) AS cnt
+                FROM transactions
+                WHERE ym != ''
+                GROUP BY ym
+                ORDER BY ym DESC
+            `);
+            const cYm = monthTable.getChild('ym');
+            const cYmCnt = monthTable.getChild('cnt');
+            if (monthTable.numRows > 0) {
+                const monthGroup = document.createElement('optgroup');
+                monthGroup.label = 'By Month';
+                for (let i = 0; i < monthTable.numRows; i++) {
+                    const ym = cYm.get(i);
+                    const cnt = cYmCnt.get(i);
+                    const opt = document.createElement('option');
+                    opt.value = `MONTH:${ym}`;
+                    opt.textContent = `${ym} (${numberFmt.format(cnt)})`;
+                    monthGroup.appendChild(opt);
+                }
+                periodSelect.appendChild(monthGroup);
+            }
+        }
+
+        async function initApp() {
+            try {
+                setStatus('Loading DuckDB-WASM...');
+                const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+
+                const bundles = duckdb.getJsDelivrBundles();
+                const bundle = await duckdb.selectBundle(bundles);
+                const worker = await duckdb.createWorker(bundle.mainWorker);
+                const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
+                await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+
+                conn = await db.connect();
+
+                setStatus('Resolving Parquet dataset...');
+                let resolvedUrl = PARQUET_URL;
+                try {
+                    const headRes = await fetch(PARQUET_URL, { method: 'HEAD' });
+                    if (headRes.ok && headRes.url) {
+                        resolvedUrl = headRes.url;
+                    }
+                } catch (_) {
+                    // Fallback to direct PARQUET_URL
+                }
+
+                await db.registerFileURL(
+                    'realestate.parquet',
+                    resolvedUrl,
+                    duckdb.DuckDBDataProtocol.HTTP,
+                    false
+                );
+
+                setStatus('Querying Parquet columns...');
+                await conn.query(`
+                    CREATE TABLE transactions AS
+                    SELECT
+                        COALESCE(streetName, '') AS streetName,
+                        COALESCE(houseNumber, '') AS houseNumber,
+                        COALESCE(houseLetter, '') AS houseLetter,
+                        COALESCE(postalCode, '') AS postalCode,
+                        COALESCE(postalArea, '') AS postalArea,
+                        COALESCE(municipality, '') AS municipality,
+                        COALESCE(propertyType, '') AS propertyType,
+                        COALESCE(buildingType, '') AS buildingType,
+                        CAST(COALESCE(price, 0) AS DOUBLE) AS price,
+                        COALESCE(date, '') AS date,
+                        substr(COALESCE(date, ''), 1, 7) AS ym,
+                        CAST(year AS INTEGER) AS year,
+                        CAST(COALESCE(propertyArea, 0) AS DOUBLE) AS propertyArea,
+                        CAST(COALESCE(livingArea, 0) AS DOUBLE) AS livingArea,
+                        CAST(lat AS DOUBLE) AS lat,
+                        CAST(lon AS DOUBLE) AS lon,
+                        COALESCE(sellerList, '[]') AS sellerList,
+                        COALESCE(buyerList, '[]') AS buyerList,
+                        lower(
+                            COALESCE(streetName, '') || ' ' ||
+                            COALESCE(houseNumber, '') || COALESCE(houseLetter, '') || ' ' ||
+                            COALESCE(postalCode, '') || ' ' ||
+                            COALESCE(postalArea, '') || ' ' ||
+                            COALESCE(municipality, '')
+                        ) AS searchText
+                    FROM read_parquet('realestate.parquet')
+                    WHERE lat IS NOT NULL
+                      AND lon IS NOT NULL
+                      AND (withdrawn IS NULL OR withdrawn != '1')
+                `);
+
+                setStatus('Populating filters...');
+                await populateFiltersAndMeta();
+
+                isReady = true;
+                setControlsDisabled(false);
+                hideStatus();
+
+                await renderPoints();
+            } catch (err) {
+                console.error('Failed to initialize Parquet query engine:', err);
+                subtitleEl.textContent = 'Dataset load failed';
+                setStatus(`Failed to load Parquet data: ${err && err.message ? err.message : err}`, true);
+            }
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
